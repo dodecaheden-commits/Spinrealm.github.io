@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Eden Spin Realm</title>
+  <style>
+    body {
+      background: #050008;
+      color: #f8d0ff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    h1 {
+      margin-top: 10px;
+    }
+    .container {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .panel {
+      background: #14001f;
+      border: 1px solid #ff7bff;
+      border-radius: 10px;
+      padding: 15px;
+      width: 320px;
+      box-shadow: 0 0 10px #ff7bff55;
+    }
+    button {
+      background: #ff7bff;
+      border: none;
+      color: #14001f;
+      padding: 8px 14px;
+      margin: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+    input {
+      margin: 4px;
+      padding: 5px;
+      border-radius: 4px;
+      border: 1px solid #ff7bff55;
+      background: #1b0028;
+      color: #f8d0ff;
+    }
+    select {
+      margin: 4px;
+      padding: 5px;
+      border-radius: 4px;
+      border: 1px solid #ff7bff55;
+      background: #1b0028;
+      color: #f8d0ff;
+    }
+    .wheel {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 6px solid #ff7bff;
+      margin: 0 auto 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 15px #ff7bffaa;
+      transition: transform 3s ease-out;
+    }
+    .segment {
+      position: absolute;
+      width: 50%;
+      height: 50%;
+      top: 50%;
+      left: 50%;
+      transform-origin: 0% 0%;
+      background: #330044;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      text-align: center;
+      padding: 2px;
+    }
+    .segment:nth-child(odd) {
+      background: #660077;
+    }
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-bottom: 20px solid #ffea00;
+      margin: 0 auto;
+    }
+    .log {
+      background: #0b0011;
+      border-radius: 8px;
+      padding: 8px;
+      height: 120px;
+      overflow-y: auto;
+      font-size: 12px;
+      text-align: left;
+    }
+    .small {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+    .hidden {
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #ffea00;
+      color: #14001f;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Eden's Spin Realm</h1>
+  <div id="userInfo"></div>
+
+  <div class="container">
+    <!-- Auth Panel -->
+    <div class="panel">
+      <h2>Account</h2>
+      <div id="authArea">
+        <input id="username" placeholder="Username"><br>
+        <input id="password" type="password" placeholder="Password"><br>
+        <button id="loginBtn">Login</button>
+        <button id="registerBtn">Register</button>
+      </div>
+      <div id="loggedInArea" class="hidden">
+        <p>Logged in as: <span id="currentUserLabel"></span></p>
+        <p>Coins: <span id="coinLabel">0</span></p>
+        <button id="logoutBtn">Logout</button>
+      </div>
+      <hr>
+      <h3>Code Center</h3>
+      <input id="codeInput" placeholder="Enter code">
+      <button id="redeemCodeBtn">Redeem</button>
+      <p class="small">Code: <b>xeno</b> → permanent admin panel.</p>
+    </div>
+
+    <!-- Game Panel -->
+    <div class="panel">
+      <h2>Spin Game</h2>
+      <div>
+        <label>Mode:</label>
+        <select id="modeSelect">
+          <option value="single">Single Player</option>
+          <option value="multi">Multiplayer</option>
+        </select>
+      </div>
+      <p>Match Coins: <span id="matchCoinsLabel">0</span></p>
+      <p>Shield Uses Left: <span id="shieldUsesLabel">0</span></p>
+      <p>Admin Chance Multiplier: <span id="adminMultLabel">1x</span></p>
+
+      <div class="pointer"></div>
+      <div id="wheel" class="wheel"></div>
+
+      <button id="spinBtn">SPIN</button>
+      <p class="small" id="cooldownLabel"></p>
+      <div class="log" id="log"></div>
+    </div>
+
+    <!-- Shop & Admin Panel -->
+    <div class="panel">
+      <h2>Shop & Admin</h2>
+      <h3>Shop</h3>
+      <p>Coins: <span id="shopCoinsLabel">0</span></p>
+      <button id="buyAdminChanceBtn">Buy 5x Admin Chance (200 coins)</button><br>
+      <button id="buyShieldBtn">Buy Shield (800 coins)</button>
+      <p class="small">Shield: 2 uses per match, blocks elimination.</p>
+      <hr>
+      <h3>Admin Panel <span id="adminBadge" class="badge hidden">ADMIN</span></h3>
+      <p class="small">You can force the wheel result, but not ban/change others (normal admin).</p>
+      <label>Force Result:</label>
+      <select id="forceResultSelect">
+        <option value="">Random</option>
+      </select>
+      <button id="toggleAdminPanelBtn">Toggle Admin Panel</button>
+      <div id="adminPanelArea" class="hidden">
+        <p class="small">Admin panel active. Forced result will apply to next spin.</p>
+      </div>
+      <hr>
+      <h3>Super Admin Console</h3>
+      <p class="small">Special accounts only.</p>
+      <div id="superAdminArea" class="hidden">
+        <input id="saUserSearch" placeholder="Username">
+        <button id="saViewBtn">View User</button>
+        <div id="saUserInfo" class="small"></div>
+        <hr>
+        <p>Modify:</p>
+        <input id="saCoinsInput" placeholder="Set coins">
+        <button id="saSetCoinsBtn">Set Coins</button><br>
+        <button id="saBanBtn">Ban User</button>
+        <button id="saUnbanBtn">Unban User</button><br>
+        <button id="saMakeAdminBtn">Make Admin</button>
+        <button id="saRemoveAdminBtn">Remove Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Fake "database" (in-memory + localStorage) =====
+    // DO NOT use this pattern for real sites; it's just for learning.
+    const defaultUsers = {
+      // normal demo user
+      "demo": {
+        password: "demo",
+        coins: 1000,
+        isAdmin: false,
+        isSuperAdmin: false,
+        banned: false
+      },
+      // super admin accounts
+      "root": {
+        password: "rootpass",
+        coins: 999999,
+        isAdmin: true,
+        isSuperAdmin: true,
+        banned: false
+      },
+      "eden": {
+        password: "queen",
+        coins: 50000,
+        isAdmin: true,
+        isSuperAdmin: true,
+        banned: false
+      }
+    };
+
+    function loadUsers() {
+      const stored = localStorage.getItem("spinRealmUsers");
+      if (stored) {
+        return JSON.parse(stored);
+      }
+      localStorage.setItem("spinRealmUsers", JSON.stringify(defaultUsers));
+      return JSON.parse(JSON.stringify(defaultUsers));
+    }
+
+    function saveUsers() {
+      localStorage.setItem("spinRealmUsers", JSON.stringify(users));
+    }
+
+    let users = loadUsers();
+    let currentUser = null;
+
+    // ===== Game State =====
+    let matchCoins = 0;
+    let shieldUses = 0;
+    let adminChanceMult = 1;
+    let spinning = false;
+    let lastSpinTime = 0;
+    const spinCooldownMs = 5000;
+
+    // Multiplayer simulation: list of players in match
+    let matchPlayers = [];
+
+    // ===== Prizes =====
+    const singlePlayerPrizes = [
+      { label: "Nothing X", type: "nothing", weight: 50 },
+      { label: "Admin Panel", type: "admin", weight: 3 },
+      { label: "500 coins", type: "coins", amount: 500, weight: 20 },
+      { label: "1000 coins", type: "coins", amount: 1000, weight: 20 },
+      { label: "100 coins", type: "coins", amount: 100, weight: 20 },
+      { label: "300 coins", type: "coins", amount: 300, weight: 20 },
+      { label: "10000 coins", type: "coins", amount: 10000, weight: 20 },
+      { label: "100000 coins", type: "coins", amount: 100000, weight: 20 },
+      { label: "Lose coins", type: "lose", weight: 40 }
+    ];
+
+    const multiPlayerPrizes = [
+      { label: "Nothing X", type: "nothing", weight: 50 },
+      { label: "Admin Panel", type: "admin", weight: 3 },
+      { label: "Random Player Eliminated", type: "eliminate", weight: 47 }
+    ];
+
+    // ===== DOM =====
+    const userInfo = document.getElementById("userInfo");
+    const authArea = document.getElementById("authArea");
+    const loggedInArea = document.getElementById("loggedInArea");
+    const currentUserLabel = document.getElementById("currentUserLabel");
+    const coinLabel = document.getElementById("coinLabel");
+    const shopCoinsLabel = document.getElementById("shopCoinsLabel");
+    const matchCoinsLabel = document.getElementById("matchCoinsLabel");
+    const shieldUsesLabel = document.getElementById("shieldUsesLabel");
+    const adminMultLabel = document.getElementById("adminMultLabel");
+    const adminBadge = document.getElementById("adminBadge");
+    const adminPanelArea = document.getElementById("adminPanelArea");
+    const superAdminArea = document.getElementById("superAdminArea");
+    const logDiv = document.getElementById("log");
+    const wheelDiv = document.getElementById("wheel");
+    const spinBtn = document.getElementById("spinBtn");
+    const cooldownLabel = document.getElementById("cooldownLabel");
+    const modeSelect = document.getElementById("modeSelect");
+    const forceResultSelect = document.getElementById("forceResultSelect");
+
+    // Auth inputs
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const loginBtn = document.getElementById("loginBtn");
+    const registerBtn = document.getElementById("registerBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    // Code center
+    const codeInput = document.getElementById("codeInput");
+    const redeemCodeBtn = document.getElementById("redeemCodeBtn");
+
+    // Shop
+    const buyAdminChanceBtn = document.getElementById("buyAdminChanceBtn");
+    const buyShieldBtn = document.getElementById("buyShieldBtn");
+
+    // Admin
+    const toggleAdminPanelBtn = document.getElementById("toggleAdminPanelBtn");
+
+    // Super admin
+    const saUserSearch = document.getElementById("saUserSearch");
+    const saViewBtn = document.getElementById("saViewBtn");
+    const saUserInfo = document.getElementById("saUserInfo");
+    const saCoinsInput = document.getElementById("saCoinsInput");
+    const saSetCoinsBtn = document.getElementById("saSetCoinsBtn");
+    const saBanBtn = document.getElementById("saBanBtn");
+    const saUnbanBtn = document.getElementById("saUnbanBtn");
+    const saMakeAdminBtn = document.getElementById("saMakeAdminBtn");
+    const saRemoveAdminBtn = document.getElementById("saRemoveAdminBtn");
+
+    // ===== Helpers =====
+    function log(msg) {
+      const p = document.createElement("div");
+      p.textContent = msg;
+      logDiv.prepend(p);
+    }
+
+    function updateUI() {
+      if (!currentUser) {
+        authArea.classList.remove("hidden");
+        loggedInArea.classList.add("hidden");
+        userInfo.textContent = "Not logged in.";
+        return;
+      }
+      authArea.classList.add("hidden");
+      loggedInArea.classList.remove("hidden");
+      currentUserLabel.textContent = currentUser;
+      coinLabel.textContent = users[currentUser].coins;
+      shopCoinsLabel.textContent = users[currentUser].coins;
+      adminBadge.classList.toggle("hidden", !users[currentUser].isAdmin);
+      superAdminArea.classList.toggle("hidden", !users[currentUser].isSuperAdmin);
+      userInfo.textContent = users[currentUser].isSuperAdmin
+        ? "Super Admin logged in."
+        : users[currentUser].isAdmin
+          ? "Admin logged in."
+          : "Player logged in.";
+    }
+
+    function startMatch() {
+      if (!currentUser) {
+        alert("Login first.");
+        return;
+      }
+      matchCoins = 500;
+      shieldUses = 0;
+      adminChanceMult = 1;
+      matchPlayers = [currentUser, "Player2", "Player3", "Player4"];
+      matchCoinsLabel.textContent = matchCoins;
+      shieldUsesLabel.textContent = shieldUses;
+      adminMultLabel.textContent = adminChanceMult + "x";
+      log("New match started. Everyone has 500 match coins.");
+    }
+
+    function endMatch(win) {
+      if (!currentUser) return;
+      if (win) {
+        users[currentUser].coins += matchCoins;
+        log("You won the match! +" + matchCoins + " coins added to your account.");
+      } else {
+        log("Match ended. You were eliminated or quit.");
+      }
+      saveUsers();
+      updateUI();
+      matchCoins = 0;
+      matchCoinsLabel.textContent = matchCoins;
+    }
+
+    function weightedRandom(prizes, adminBoost) {
+      // Adjust admin chance if needed
+      let total = 0;
+      const weights = prizes.map(p => {
+        let w = p.weight;
+        if (p.type === "admin") {
+          w *= adminBoost;
+        }
+        total += w;
+        return w;
+      });
+      let r = Math.random() * total;
+      for (let i = 0; i < prizes.length; i++) {
+        if (r < weights[i]) return prizes[i];
+        r -= weights[i];
+      }
+      return prizes[prizes.length - 1];
+    }
+
+    function buildWheel(prizes) {
+      wheelDiv.innerHTML = "";
+      const n = prizes.length;
+      for (let i = 0; i < n; i++) {
+        const seg = document.createElement("div");
+        seg.className = "segment";
+        const angle = (360 / n) * i;
+        seg.style.transform = `rotate(${angle}deg) skewY(${90 - 360 / n}deg)`;
+        seg.textContent = prizes[i].label;
+        wheelDiv.appendChild(seg);
+      }
+    }
+
+    function spinWheel() {
+      if (!currentUser) {
+        alert("Login first.");
+        return;
+      }
+      if (users[currentUser].banned) {
+        alert("You are banned.");
+        return;
+      }
+      const now = Date.now();
+      if (now - lastSpinTime < spinCooldownMs) {
+        const remaining = Math.ceil((spinCooldownMs - (now - lastSpinTime)) / 1000);
+        cooldownLabel.textContent = "Wait " + remaining + "s before spinning again.";
+        return;
+      }
+      if (matchCoins <= 0) {
+        log("You have no match coins left. You are eliminated.");
+        endMatch(false);
+        return;
+      }
+
+      const mode = modeSelect.value;
+      const prizes = mode === "single" ? singlePlayerPrizes : multiPlayerPrizes;
+      buildWheel(prizes);
+
+      // Force result if admin panel active
+      let forced = null;
+      if (users[currentUser].isAdmin && !adminPanelArea.classList.contains("hidden")) {
+        const val = forceResultSelect.value;
+        if (val) {
+          forced = prizes.find(p => p.label === val);
+        }
+      }
+
+      const prize = forced || weightedRandom(prizes, adminChanceMult);
+      const index = prizes.indexOf(prize);
+      const n = prizes.length;
+      const segmentAngle = 360 / n;
+      const stopAngle = 360 * 5 + (360 - (index * segmentAngle + segmentAngle / 2));
+
+      spinning = true;
+      lastSpinTime = now;
+      cooldownLabel.textContent = "Spinning...";
+      spinBtn.disabled = true;
+      wheelDiv.style.transform = `rotate(${stopAngle}deg)`;
+
+      setTimeout(() => {
+        spinning = false;
+        spinBtn.disabled = false;
+        cooldownLabel.textContent = "";
+        resolvePrize(prize, mode);
+      }, 3000);
+    }
+
+    function resolvePrize(prize, mode) {
+      if (mode === "single") {
+        handleSinglePrize(prize);
+      } else {
+        handleMultiPrize(prize);
+      }
+    }
+
+    function handleSinglePrize(prize) {
+      if (prize.type === "nothing") {
+        log("The wheel landed on: " + prize.label + ". Nothing happens.");
+      } else if (prize.type === "admin") {
+        if (!users[currentUser].isAdmin) {
+          users[currentUser].isAdmin = true;
+          log("You unlocked the Admin Panel!");
+        } else {
+          log("You landed on Admin Panel, but you already have it.");
+        }
+        saveUsers();
+        updateUI();
+      } else if (prize.type === "coins") {
+        matchCoins += prize.amount;
+        matchCoinsLabel.textContent = matchCoins;
+        log("You earned " + prize.amount + " match coins!");
+      } else if (prize.type === "lose") {
+        const loss = Math.min(matchCoins, 200); // simple loss
+        matchCoins -= loss;
+        matchCoinsLabel.textContent = matchCoins;
+        log("You lost " + loss + " match coins...");
+        if (matchCoins <= 0) {
+          log("You ran out of match coins. Eliminated.");
+          endMatch(false);
+        }
+      }
+    }
+
+    function handleMultiPrize(prize) {
+      if (prize.type === "nothing") {
+        log("Multiplayer: Nothing happened.");
+      } else if (prize.type === "admin") {
+        if (!users[currentUser].isAdmin) {
+          users[currentUser].isAdmin = true;
+          log("You unlocked the Admin Panel in multiplayer!");
+        } else {
+          log("You landed on Admin Panel, but you already have it.");
+        }
+        saveUsers();
+        updateUI();
+      } else if (prize.type === "eliminate") {
+        if (matchPlayers.length <= 1) {
+          log("You are the last player. You win the match!");
+          endMatch(true);
+          return;
+        }
+        const targetIndex = Math.floor(Math.random() * matchPlayers.length);
+        const target = matchPlayers[targetIndex];
+        if (target === currentUser && shieldUses > 0) {
+          shieldUses--;
+          shieldUsesLabel.textContent = shieldUses;
+          log("Wheel landed on YOU, but your shield blocked elimination!");
+          return;
+        }
+        matchPlayers.splice(targetIndex, 1);
+        if (target === currentUser) {
+          matchCoins -= 100;
+          if (matchCoins < 0) matchCoins = 0;
+          matchCoinsLabel.textContent = matchCoins;
+          log("You were hit and lost 100 match coins.");
+          if (matchCoins <= 0) {
+            log("You ran out of match coins. Eliminated.");
+            endMatch(false);
+          }
+        } else {
+          log("Multiplayer: " + target + " was eliminated and lost 100 coins.");
+        }
+        if (matchPlayers.length === 1 && matchPlayers[0] === currentUser) {
+          log("You are the last player standing! You win the match!");
+          endMatch(true);
+        }
+      }
+    }
+
+    // ===== Event Listeners =====
+    loginBtn.onclick = () => {
+      const u = usernameInput.value.trim();
+      const p = passwordInput.value;
+      if (!u || !p) {
+        alert("Enter username and password.");
+        return;
+      }
+      if (!users[u]) {
+        alert("User not found.");
+        return;
+      }
+      if (users[u].password !== p) {
+        alert("Wrong password.");
+        return;
+      }
+      if (users[u].banned) {
+        alert("This account is banned.");
+        return;
+      }
+      currentUser = u;
+      log("Logged in as " + u);
+      startMatch();
+      updateUI();
+    };
+
+    registerBtn.onclick = () => {
+      const u = usernameInput.value.trim();
+      const p = passwordInput.value;
+      if (!u || !p) {
+        alert("Enter username and password.");
+        return;
+      }
+      if (users[u]) {
+        alert("User already exists.");
+        return;
+      }
+      users[u] = {
+        password: p,
+        coins: 500,
+        isAdmin: false,
+        isSuperAdmin: false,
+        banned: false
+      };
+      saveUsers();
+      alert("Account created. You can log in now.");
+    };
+
+    logoutBtn.onclick = () => {
+      currentUser = null;
+      matchCoins = 0;
+      matchCoinsLabel.textContent = matchCoins;
+      log("Logged out.");
+      updateUI();
+    };
+
+    redeemCodeBtn.onclick = () => {
+      if (!currentUser) {
+        alert("Login first.");
+        return;
+      }
+      const code = codeInput.value.trim().toLowerCase();
+      if (code === "xeno") {
+        users[currentUser].isAdmin = true;
+        log("Code accepted: You now have permanent Admin Panel.");
+        saveUsers();
+        updateUI();
+      } else {
+        log("Invalid code.");
+      }
+    };
+
+    buyAdminChanceBtn.onclick = () => {
+      if (!currentUser) return;
+      if (users[currentUser].coins < 200) {
+        alert("Not enough coins.");
+        return;
+      }
+      users[currentUser].coins -= 200;
+      adminChanceMult = 5;
+      adminMultLabel.textContent = adminChanceMult + "x";
+      saveUsers();
+      updateUI();
+      log("You bought 5x Admin Panel chance for this match.");
+    };
+
+    buyShieldBtn.onclick = () => {
+      if (!currentUser) return;
+      if (users[currentUser].coins < 800) {
+        alert("Not enough coins.");
+        return;
+      }
+      users[currentUser].coins -= 800;
+      shieldUses = 2;
+      shieldUsesLabel.textContent = shieldUses;
+      saveUsers();
+      updateUI();
+      log("You bought Shield: 2 uses this match.");
+    };
+
+    toggleAdminPanelBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isAdmin) {
+        alert("You are not an admin.");
+        return;
+      }
+      adminPanelArea.classList.toggle("hidden");
+    };
+
+    spinBtn.onclick = () => {
+      spinWheel();
+    };
+
+    modeSelect.onchange = () => {
+      startMatch();
+    };
+
+    // Super admin console
+    function getSAUser() {
+      const u = saUserSearch.value.trim();
+      if (!u || !users[u]) {
+        saUserInfo.textContent = "User not found.";
+        return null;
+      }
+      return u;
+    }
+
+    saViewBtn.onclick = () => {
+      const u = getSAUser();
+      if (!u) return;
+      const info = users[u];
+      saUserInfo.textContent =
+        `User: ${u}\n` +
+        `Password: ${info.password}\n` +
+        `Coins: ${info.coins}\n` +
+        `Admin: ${info.isAdmin}\n` +
+        `SuperAdmin: ${info.isSuperAdmin}\n` +
+        `Banned: ${info.banned}`;
+    };
+
+    saSetCoinsBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isSuperAdmin) return;
+      const u = getSAUser();
+      if (!u) return;
+      const val = parseInt(saCoinsInput.value, 10);
+      if (isNaN(val)) {
+        alert("Enter a number.");
+        return;
+      }
+      users[u].coins = val;
+      saveUsers();
+      log("SuperAdmin set " + u + "'s coins to " + val);
+    };
+
+    saBanBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isSuperAdmin) return;
+      const u = getSAUser();
+      if (!u) return;
+      users[u].banned = true;
+      saveUsers();
+      log("SuperAdmin banned " + u);
+    };
+
+    saUnbanBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isSuperAdmin) return;
+      const u = getSAUser();
+      if (!u) return;
+      users[u].banned = false;
+      saveUsers();
+      log("SuperAdmin unbanned " + u);
+    };
+
+    saMakeAdminBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isSuperAdmin) return;
+      const u = getSAUser();
+      if (!u) return;
+      users[u].isAdmin = true;
+      saveUsers();
+      log("SuperAdmin made " + u + " an admin.");
+    };
+
+    saRemoveAdminBtn.onclick = () => {
+      if (!currentUser || !users[currentUser].isSuperAdmin) return;
+      const u = getSAUser();
+      if (!u) return;
+      users[u].isAdmin = false;
+      saveUsers();
+      log("SuperAdmin removed admin from " + u);
+    };
+
+    // ===== Init =====
+    function init() {
+      // Fill forceResultSelect with prize labels
+      const labels = [...new Set(singlePlayerPrizes.map(p => p.label))];
+      labels.forEach(l => {
+        const opt = document.createElement("option");
+        opt.value = l;
+        opt.textContent = l;
+        forceResultSelect.appendChild(opt);
+      });
+      buildWheel(singlePlayerPrizes);
+      updateUI();
+    }
+
+    init();
+  </script>
+</body>
+</html>
